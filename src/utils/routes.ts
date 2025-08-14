@@ -1,0 +1,19 @@
+
+enum NOTESROUTES{
+    NOTES="NOTES",
+    NOTEADD="Add New Note"
+}
+
+enum MAPROUTES{
+    MAP="MAP",
+
+}
+
+enum PROFILEROUTES{
+    PROFILE="PROFILE",
+
+}
+
+
+
+export{NOTESROUTES,MAPROUTES,PROFILEROUTES}

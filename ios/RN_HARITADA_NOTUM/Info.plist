@@ -25,14 +25,26 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<false/>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
+    <dict>
+           <key>NSAllowsArbitraryLoads</key>
+           <true/>
+           <key>NSAllowsLocalNetworking</key>
+           <true/>
+           <key>NSExceptionDomains</key>
+           <dict>
+               <key>googleapis.com</key>
+               <dict>
+                   <key>NSIncludesSubdomains</key>
+                   <true/>
+                   <key>NSExceptionAllowsInsecureHTTPLoads</key>
+                   <true/>
+                   <key>NSExceptionRequiresForwardSecrecy</key>
+                   <false/>
+               </dict>
+           </dict>
+       </dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Bu uygulama konumunuza erişmek istiyor.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -49,5 +61,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+    <key>GOOGLE_MAPS_API_KEY</key>
+    <string>AIzaSyB-atsJbspFl_OYebeTuU8zWOR8RNsj1og</string>
 </dict>
 </plist>
