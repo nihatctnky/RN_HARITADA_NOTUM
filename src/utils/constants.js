@@ -18,4 +18,16 @@ import { Dimensions } from "react-native";
     SATELLITE_FLYOVER: 'satelliteFlyover',
     HYBRID_FLYOVER: 'hybridFlyover',
   } 
-  export {screenWidht,screenHeight,MapTypes}
+
+
+  const NoteTypes= {
+    Note:"Note",
+    Discount:"Discount",
+    Warning:"Warning",
+    accident:"Accident"
+  } 
+
+
+
+
+  export {screenWidht,screenHeight,MapTypes,NoteTypes}

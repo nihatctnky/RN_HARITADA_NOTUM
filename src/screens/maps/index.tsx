@@ -1,5 +1,7 @@
 
 
+
+
 import {
   PermissionsAndroid,
   Platform,
@@ -15,25 +17,21 @@ import {
   AddCircle,
   ArrowCircleRight2,
   ArrowForwardSquare,
-  HambergerMenu,
   I3Dcube,
-  Location,
   LocationAdd,
-  SecurityUser,
   Send2,
-  Stickynote,
 } from 'iconsax-react-native';
-import {
-  NavigationContainer,
-  DrawerActions,
-  useNavigation,
-} from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { MapTypes, screenHeight, screenWidht } from '../../utils/constants';
 import { PERMISSIONS, request, RESULTS } from 'react-native-permissions';
 import Geolocation from '@react-native-community/geolocation';
 import { NOTESROUTES } from '../../utils/routes';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
+import firestore from '@react-native-firebase/firestore';
+import { Collections } from '../../utils/collections';
+import LocationIcon from '../../components/uı/locationIcon';
+import LottieView from 'lottie-react-native';
+import { GOOGLE_MAPS_API_KEY } from '../../../env.d';
 const Map: React.FC = () => {
   const [markers, setMarkers] = useState([]);
 
@@ -42,19 +40,27 @@ const Map: React.FC = () => {
   const [myPosition, setPosition] = useState(null);
   const [mapType, setMapType] = useState(MapTypes.HYBRID);
 
-  const addMarker = (values) => {
+  const addMarker = async values => {
     const newItem = {
       title: 'Konum',
       description: 'Seçili Konum',
       coordinate: values,
     };
     setSelectedLocation(newItem);
-    getAddressFromCoors(values.latitude, values.longitude);
+
+    const address = await getAddressFromCoors(
+      values.latitude,
+      values.longitude,
+    );
+    if (address) {
+      setAdress(address);
+    } else {
+      setAdress('Adres bulunamadı');
+    }
   };
-  
 
-
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const changeMapType = () => {
     switch (mapType) {
       case MapTypes.HYBRID:
@@ -143,25 +149,22 @@ const Map: React.FC = () => {
   };
 
   const getAddressFromCoors = async (lat: number, lng: number) => {
-    const apiKey = 'AIzaSyB-atsJbspFl_OYebeTuU8zWOR8RNsj1og';
+  
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${GOOGLE_MAPS_API_KEY}&language=tr`;
+    console.log('getAddressFromCoors çalıştı:', lat, lng);
+    console.log('URL:', url);
+     
+    
+
     try {
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}&language=tr`,
-      );
-
-      // JSON verisini bekleyin
+      const response = await fetch(url);
       const data = await response.json();
-      console.log('Gelen veri', data);
+      console.log('Adres verisi:', data);
 
-      // Geçerli bir sonuç varsa
       if (data.results && data.results.length > 0) {
-        const formattedAddress = data.results[0].formatted_address;
-        setAdress(formattedAddress)
-        console.log('Google API durumu:', data.status);
-        console.log('Adres', formattedAddress);
-        return formattedAddress;
+        return data.results[0].formatted_address;
       } else {
-        console.log('Adres bulunamadı.');
+        console.warn('Adres bulunamadı:', data);
         return null;
       }
     } catch (error) {
@@ -169,13 +172,25 @@ const Map: React.FC = () => {
       return null;
     }
   };
-  
+
+  const getNotes = async () => {
+    try {
+      const data = await firestore().collection(Collections.NOTES).get();
+      const notes = data.docs.map(request => ({
+        id: request.id,
+        ...request.data(),
+      }));
+      console.log(notes);
+      setMarkers(notes);
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
   useEffect(() => {
+    getNotes();
     getPermissionLocation();
   }, []);
-
-  
 
   return (
     <View style={styles.container}>
@@ -187,61 +202,19 @@ const Map: React.FC = () => {
           initialRegion={myPosition}
         >
           {selectedLocation && (
-            <Marker
-              coordinate={selectedLocation.coordinate}
-             
-            >
+            <Marker coordinate={selectedLocation.coordinate}>
               <View style={{ padding: 5, borderRadius: 5 }}>
                 <LocationAdd size={35} variant="Bold" color="#37db7a" />
               </View>
-              <Callout tooltip onPress={() => navigation.navigate(NOTESROUTES.NOTEADD,{adres:adress})}>
-
-              <View
-                style={{
-                  minWidth: screenWidht * 0.5,
-                  minHeight: screenHeight * 0.2,
-                  backgroundColor: 'white',
-                  borderRadius: 8,
-                  padding: 10,
-                }}
+              <Callout
+                tooltip
+                onPress={() =>
+                  navigation.navigate(NOTESROUTES.NOTEADD, {
+                    adress: adress,
+                    coordinate: selectedLocation.coordinate,
+                  })
+                }
               >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <View>
-                    <Text style={{ fontSize: 18, fontWeight: '700' }}>
-                      {selectedLocation.title}
-                    </Text>
-                  </View>
-                  <View>
-                    <AddCircle size={25} variant="Bold" color="black" />
-                  </View>
-                </View>
-                <Text>{adress}</Text>
-              </View>
-            </Callout>
-            </Marker>
-          )}
-          <Marker coordinate={myPosition} title="Konumum" description="Konumum">
-            <View style={{ padding: 5, borderRadius: 5 }}>
-              <SecurityUser size={35} variant="Bold" color="blue" />
-            </View>
-          </Marker>
-          {markers.map((marker, index) => (
-            <Marker
-              key={index}
-              title={marker?.title}
-              description={marker?.description}
-              coordinate={marker?.coordinate}
-            >
-              <View style={{ padding: 5, borderRadius: 5 }}>
-                <Stickynote size={30} variant="Bold" color="red" />
-              </View>
-
-              <Callout tooltip>
                 <View
                   style={{
                     minWidth: screenWidht * 0.5,
@@ -259,10 +232,72 @@ const Map: React.FC = () => {
                   >
                     <View>
                       <Text style={{ fontSize: 18, fontWeight: '700' }}>
-                        {marker.title}
+                        {selectedLocation.title}
                       </Text>
                     </View>
                     <View>
+                      <AddCircle size={25} variant="Bold" color="black" />
+                    </View>
+                  </View>
+                  <Text>{adress}</Text>
+                </View>
+              </Callout>
+            </Marker>
+          )}
+          <Marker coordinate={myPosition} title="Konumum" description="Konumum">
+            <View style={{ padding: 5, borderRadius: 5 }}>
+              <LottieView
+                source={require('../../assets/animation/Location.json')}
+                style={{ width: 150, height: 150 }}
+                autoPlay
+                loop
+              />
+            </View>
+          </Marker>
+          {markers.map((marker, index) => (
+            <Marker
+              key={index}
+              title={marker?.title}
+              description={marker?.description}
+              coordinate={marker?.coordinate}
+            >
+              <View
+                style={{
+                  backgroundColor: 'white',
+                  width: 40,
+                  height: 40,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderRadius: 100,
+                }}
+              >
+                <LocationIcon type={marker.type} />
+              </View>
+
+              <Callout tooltip>
+                <View
+                  style={{
+                    minWidth: screenWidht * 0.5,
+                    minHeight: screenHeight * 0.2,
+                    backgroundColor: 'white',
+                    borderRadius: 8,
+                    padding: 10,
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
+                    }}
+                  >
+                    <View style={{ }}>
+                      <Text style={{ fontWeight: '900', marginVertical: 5 }}>
+                        Başlık
+                      </Text>
+                      <Text style={{ fontWeight: '300' }}>{marker.title}</Text>
+                    </View>
+                    <View style={{bottom:8}}>
                       <ArrowCircleRight2
                         size={25}
                         variant="Bold"
@@ -270,7 +305,18 @@ const Map: React.FC = () => {
                       />
                     </View>
                   </View>
-                  <Text>{marker.description}</Text>
+
+                  <View style={{ justifyContent: 'center' }}>
+                    <Text style={{ fontWeight: '900', marginVertical: 5 }}>
+                      Açıklama
+                    </Text>
+                    <Text style={{ fontWeight: '300', fontSize: 12 }}>
+                      {marker.description}
+                    </Text>
+                    <Text style={{ fontWeight: '900', marginVertical: 5 }}>
+                      Adres
+                    </Text>
+                  </View>
                 </View>
               </Callout>
             </Marker>
@@ -289,7 +335,7 @@ const Map: React.FC = () => {
       >
         <Text>{mapType}</Text>
       </View>
-      
+
       {/*
 <TouchableOpacity
   onPress={() => {

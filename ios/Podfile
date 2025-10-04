@@ -2,7 +2,8 @@ require 'json'
 require 'pathname'
 require 'fileutils'
 
-
+use_frameworks! :linkage => :static
+$RNFirebaseAsStaticFramework = true
 # Define a helper to dynamically resolve node modules
 def node_require(script)
   # Resolve script with node to allow for hoisting
